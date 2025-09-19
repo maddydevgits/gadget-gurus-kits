@@ -1,0 +1,607 @@
+{% extends "base.html" %}
+
+{% block title %}Driver Dashboard - College Bus Tracking System{% endblock %}
+
+{% block content %}
+<div class="mb-6 sm:mb-8">
+    <h1 class="text-2xl sm:text-3xl font-bold text-gray-900 mb-2">Driver Dashboard</h1>
+    <p class="text-sm sm:text-base text-gray-600">Manage your bus and monitor student attendance</p>
+</div>
+
+{% if bus %}
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 lg:gap-8 mb-6 sm:mb-8">
+        <!-- Bus Information -->
+        <div class="bg-white rounded-lg shadow-lg p-4 sm:p-6">
+            <h2 class="text-lg sm:text-xl font-semibold mb-3 sm:mb-4 text-gray-800">
+                <i class="fas fa-bus text-blue-600 mr-2"></i>Bus Information
+            </h2>
+            <div class="space-y-2 sm:space-y-3">
+                <div class="flex justify-between text-sm sm:text-base">
+                    <span class="text-gray-600">Bus Number:</span>
+                    <span class="font-medium">{{ bus.bus_number }}</span>
+                </div>
+                <div class="flex justify-between text-sm sm:text-base">
+                    <span class="text-gray-600">Route:</span>
+                    <span class="font-medium">{{ bus.route_name }}</span>
+                </div>
+                <div class="flex justify-between text-sm sm:text-base">
+                    <span class="text-gray-600">Capacity:</span>
+                    <span class="font-medium">{{ bus.capacity }}</span>
+                </div>
+                <div class="flex justify-between text-sm sm:text-base">
+                    <span class="text-gray-600">Status:</span>
+                    <span class="px-2 py-1 rounded-full text-xs font-medium {{ 'bg-green-100 text-green-800' if bus.is_active else 'bg-red-100 text-red-800' }}">
+                        {{ 'Active' if bus.is_active else 'Inactive' }}
+                    </span>
+                </div>
+                {% if bus.current_latitude and bus.current_longitude %}
+                <div class="flex justify-between text-sm sm:text-base">
+                    <span class="text-gray-600">Current Location:</span>
+                    <span class="font-medium text-xs sm:text-sm">{{ "%.4f, %.4f"|format(bus.current_latitude, bus.current_longitude) }}</span>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Students on Bus -->
+        <div class="bg-white rounded-lg shadow-lg p-4 sm:p-6">
+            <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center mb-3 sm:mb-4 space-y-2 sm:space-y-0">
+                <h2 class="text-lg sm:text-xl font-semibold text-gray-800">
+                    <i class="fas fa-user-graduate text-green-600 mr-2"></i>Students on Bus
+                </h2>
+                <div class="flex items-center space-x-2">
+                    <span class="bg-blue-100 text-blue-800 text-xs font-medium px-2.5 py-0.5 rounded-full">
+                        {{ students|length }} Students
+                    </span>
+                    <button onclick="toggleView()" class="text-blue-600 hover:text-blue-800 text-xs sm:text-sm font-medium">
+                        <i class="fas fa-th-large mr-1"></i><span class="hidden sm:inline">Toggle View</span><span class="sm:hidden">Toggle</span>
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Search and Filter -->
+            <div class="mb-3 sm:mb-4">
+                <div class="flex flex-col sm:flex-row space-y-2 sm:space-y-0 sm:space-x-2">
+                    <input type="text" id="studentSearch" placeholder="Search students..." 
+                           class="flex-1 px-3 py-2 border border-gray-300 rounded-md text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                           onkeyup="filterStudents()">
+                    <select id="gradeFilter" onchange="filterStudents()" 
+                            class="px-3 py-2 border border-gray-300 rounded-md text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                        <option value="">All Grades</option>
+                        <option value="I Year">I Year</option>
+                        <option value="II Year">II Year</option>
+                        <option value="III Year">III Year</option>
+                    </select>
+                </div>
+            </div>
+            
+            <!-- Students List -->
+            <div id="studentsList" class="space-y-2 sm:space-y-3">
+                {% for student in students %}
+                <div class="student-item flex flex-col sm:flex-row sm:justify-between sm:items-center p-3 bg-gray-50 rounded-lg hover:bg-gray-100 transition duration-200 space-y-2 sm:space-y-0" 
+                     data-name="{{ student.name|lower }}" 
+                     data-grade="{{ student.grade }}"
+                     data-student-id="{{ student.student_id }}">
+                    <div class="flex items-center space-x-2 sm:space-x-3">
+                        <div class="w-8 h-8 sm:w-10 sm:h-10 bg-blue-100 rounded-full flex items-center justify-center">
+                            <i class="fas fa-user text-blue-600 text-sm sm:text-base"></i>
+                        </div>
+                        <div>
+                            <p class="font-medium text-gray-900 text-sm sm:text-base">{{ student.name }}</p>
+                            <p class="text-xs sm:text-sm text-gray-600">ID: {{ student.student_id }} | Grade: {{ student.grade }}</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <span class="px-2 py-1 rounded-full text-xs font-medium {{ 'bg-green-100 text-green-800' if student.face_encoding else 'bg-yellow-100 text-yellow-800' }} self-start sm:self-auto">
+                            {{ 'Face Registered' if student.face_encoding else 'Pending' }}
+                        </span>
+                        <button onclick="markPresent('{{ student.student_id }}')" 
+                                class="text-green-600 hover:text-green-800 text-xs sm:text-sm">
+                            <i class="fas fa-check-circle"></i>
+                        </button>
+                    </div>
+                </div>
+                {% else %}
+                <p class="text-gray-500 text-center py-4">No students assigned to this bus</p>
+                {% endfor %}
+            </div>
+            
+            <!-- Pagination (if needed) -->
+            {% if students|length > 8 %}
+            <div class="mt-4 flex justify-center">
+                <nav class="flex space-x-1">
+                    <button onclick="previousPage()" class="px-3 py-2 text-sm font-medium text-gray-500 bg-white border border-gray-300 rounded-md hover:bg-gray-50">
+                        <i class="fas fa-chevron-left"></i>
+                    </button>
+                    <span class="px-3 py-2 text-sm font-medium text-gray-700 bg-blue-50 border border-blue-300 rounded-md">
+                        Page 1
+                    </span>
+                    <button onclick="nextPage()" class="px-3 py-2 text-sm font-medium text-gray-500 bg-white border border-gray-300 rounded-md hover:bg-gray-50">
+                        <i class="fas fa-chevron-right"></i>
+                    </button>
+                </nav>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Face Recognition Attendance -->
+    <div class="bg-white rounded-lg shadow-lg p-6 mb-8">
+        <h2 class="text-xl font-semibold mb-4 text-gray-800">
+            <i class="fas fa-camera text-purple-600 mr-2"></i>Face Recognition Attendance
+        </h2>
+        
+        <div class="grid md:grid-cols-2 gap-6">
+            <!-- Camera Feed -->
+            <div>
+                <h3 class="text-lg font-medium mb-3">Camera Feed</h3>
+                <div class="relative">
+                    <video id="video" width="100%" height="300" class="border rounded-lg" autoplay></video>
+                    <canvas id="canvas" class="hidden"></canvas>
+                    <div id="capture-overlay" class="absolute inset-0 bg-black bg-opacity-50 rounded-lg hidden flex items-center justify-center">
+                        <div class="text-white text-center">
+                            <i class="fas fa-camera text-4xl mb-2"></i>
+                            <p>Capturing...</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="mt-4 space-x-2">
+                    <button id="start-camera" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition duration-200">
+                        <i class="fas fa-video mr-2"></i>Start Camera
+                    </button>
+                    <button id="capture-photo" class="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 transition duration-200" disabled>
+                        <i class="fas fa-camera mr-2"></i>Capture & Recognize
+                    </button>
+                </div>
+            </div>
+
+            <!-- Recognition Results -->
+            <div>
+                <h3 class="text-lg font-medium mb-3">Recognition Results</h3>
+                <div id="recognition-results" class="space-y-3">
+                    <div class="text-gray-500 text-center py-8">
+                        <i class="fas fa-user-check text-4xl mb-2"></i>
+                        <p>No recognition results yet</p>
+                        <p class="text-sm">Capture a photo to see results</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Attendance Records -->
+    <div class="bg-white rounded-lg shadow-lg p-6">
+        <div class="flex justify-between items-center mb-4">
+            <h2 class="text-xl font-semibold text-gray-800">
+                <i class="fas fa-clipboard-check text-orange-600 mr-2"></i>Attendance Records
+            </h2>
+            <div class="flex items-center space-x-2">
+                <span class="bg-orange-100 text-orange-800 text-xs font-medium px-2.5 py-0.5 rounded-full">
+                    {{ attendance_records|length }} Records
+                </span>
+                <button onclick="toggleAttendanceView()" class="text-orange-600 hover:text-orange-800 text-sm font-medium">
+                    <i class="fas fa-th-large mr-1"></i>Toggle View
+                </button>
+            </div>
+        </div>
+        
+        <!-- Search and Filter -->
+        <div class="mb-4">
+            <div class="flex space-x-2">
+                <input type="text" id="attendanceSearch" placeholder="Search students..." 
+                       class="flex-1 px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500"
+                       onkeyup="filterAttendance()">
+                <select id="typeFilter" onchange="filterAttendance()" 
+                        class="px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500">
+                    <option value="">All Types</option>
+                    <option value="boarding">Boarding</option>
+                    <option value="alighting">Alighting</option>
+                </select>
+                <select id="dateFilter" onchange="filterAttendance()" 
+                        class="px-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500">
+                    <option value="">All Dates</option>
+                    <option value="today">Today</option>
+                    <option value="yesterday">Yesterday</option>
+                    <option value="week">This Week</option>
+                </select>
+            </div>
+        </div>
+        
+        <!-- Attendance Records List -->
+        <div id="attendanceList" class="space-y-3">
+            {% for attendance in attendance_records %}
+            <div class="attendance-item flex justify-between items-center p-4 bg-gray-50 rounded-lg hover:bg-gray-100 transition duration-200" 
+                 data-student="{{ attendance.student.name|lower }}" 
+                 data-type="{{ attendance.attendance_type }}"
+                 data-date="{{ attendance.attendance_time.strftime('%Y-%m-%d') }}"
+                 data-time="{{ attendance.attendance_time.strftime('%H:%M') }}">
+                <div class="flex items-center space-x-4">
+                    <div class="w-12 h-12 bg-orange-100 rounded-full flex items-center justify-center">
+                        <i class="fas fa-user-check text-orange-600"></i>
+                    </div>
+                    <div>
+                        <p class="font-medium text-gray-900">{{ attendance.student.name }}</p>
+                        <p class="text-sm text-gray-600">{{ attendance.student.student_id }} | {{ attendance.student.grade }}</p>
+                        <p class="text-xs text-gray-500">{{ attendance.attendance_time.strftime('%Y-%m-%d %H:%M:%S') }}</p>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-3">
+                    <span class="px-3 py-1 rounded-full text-xs font-medium {{ 'bg-green-100 text-green-800' if attendance.attendance_type == 'boarding' else 'bg-blue-100 text-blue-800' }}">
+                        {{ attendance.attendance_type.title() }}
+                    </span>
+                    <div class="text-right">
+                        <p class="text-sm font-medium text-gray-900">{{ "%.1f"|format(attendance.confidence_score * 100) }}%</p>
+                        <p class="text-xs text-gray-500">Confidence</p>
+                    </div>
+                    <button onclick="viewAttendanceDetails('{{ attendance.id }}')" 
+                            class="text-orange-600 hover:text-orange-800 text-sm">
+                        <i class="fas fa-eye"></i>
+                    </button>
+                </div>
+            </div>
+            {% else %}
+            <p class="text-gray-500 text-center py-8">No attendance records found</p>
+            {% endfor %}
+        </div>
+        
+        <!-- Pagination (if needed) -->
+        {% if attendance_records|length > 10 %}
+        <div class="mt-4 flex justify-center">
+            <nav class="flex space-x-1">
+                <button onclick="previousAttendancePage()" class="px-3 py-2 text-sm font-medium text-gray-500 bg-white border border-gray-300 rounded-md hover:bg-gray-50">
+                    <i class="fas fa-chevron-left"></i>
+                </button>
+                <span class="px-3 py-2 text-sm font-medium text-gray-700 bg-orange-50 border border-orange-300 rounded-md">
+                    Page 1
+                </span>
+                <button onclick="nextAttendancePage()" class="px-3 py-2 text-sm font-medium text-gray-500 bg-white border border-gray-300 rounded-md hover:bg-gray-50">
+                    <i class="fas fa-chevron-right"></i>
+                </button>
+            </nav>
+        </div>
+        {% endif %}
+        
+        <!-- Summary Stats -->
+        <div class="mt-6 grid grid-cols-3 gap-4 pt-4 border-t border-gray-200">
+            <div class="text-center">
+                <p class="text-2xl font-bold text-green-600">{{ attendance_records|selectattr('attendance_type', 'equalto', 'boarding')|list|length }}</p>
+                <p class="text-sm text-gray-600">Boarding</p>
+            </div>
+            <div class="text-center">
+                <p class="text-2xl font-bold text-blue-600">{{ attendance_records|selectattr('attendance_type', 'equalto', 'alighting')|list|length }}</p>
+                <p class="text-sm text-gray-600">Alighting</p>
+            </div>
+            <div class="text-center">
+                <p class="text-2xl font-bold text-orange-600">{{ "%.1f"|format((attendance_records|map(attribute='confidence_score')|list|sum / attendance_records|length * 100) if attendance_records else 0) }}%</p>
+                <p class="text-sm text-gray-600">Avg Confidence</p>
+            </div>
+        </div>
+    </div>
+
+{% else %}
+    <div class="bg-white rounded-lg shadow-lg p-8 text-center">
+        <i class="fas fa-exclamation-triangle text-6xl text-yellow-500 mb-4"></i>
+        <h2 class="text-2xl font-semibold text-gray-800 mb-4">No Bus Assigned</h2>
+        <p class="text-gray-600 mb-6">You haven't been assigned to any bus yet. Please contact the administrator.</p>
+        <button class="bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 transition duration-200">
+            <i class="fas fa-phone mr-2"></i>Contact Administrator
+        </button>
+    </div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+    let video = document.getElementById('video');
+    let canvas = document.getElementById('canvas');
+    let ctx = canvas.getContext('2d');
+    let stream = null;
+
+    document.getElementById('start-camera').addEventListener('click', async () => {
+        try {
+            stream = await navigator.mediaDevices.getUserMedia({ video: true });
+            video.srcObject = stream;
+            document.getElementById('capture-photo').disabled = false;
+            document.getElementById('start-camera').textContent = 'Camera Active';
+            document.getElementById('start-camera').classList.add('bg-green-600');
+            document.getElementById('start-camera').classList.remove('bg-blue-600');
+        } catch (err) {
+            console.error('Error accessing camera:', err);
+            alert('Error accessing camera. Please check permissions.');
+        }
+    });
+
+    document.getElementById('capture-photo').addEventListener('click', async () => {
+        if (!stream) return;
+
+        // Show capture overlay
+        document.getElementById('capture-overlay').classList.remove('hidden');
+
+        // Set canvas dimensions to match video
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+
+        // Draw video frame to canvas
+        ctx.drawImage(video, 0, 0);
+
+        // Convert canvas to blob
+        canvas.toBlob(async (blob) => {
+            const formData = new FormData();
+            formData.append('image', blob, 'capture.jpg');
+            formData.append('bus_id', '{{ bus.id if bus else "" }}');
+
+            try {
+                const response = await fetch('/api/face_recognition', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const result = await response.json();
+                
+                // Hide capture overlay
+                document.getElementById('capture-overlay').classList.add('hidden');
+
+                if (result.status === 'success') {
+                    displayRecognitionResults(result);
+                } else {
+                    alert('Error: ' + result.error);
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                document.getElementById('capture-overlay').classList.add('hidden');
+                alert('Error processing image');
+            }
+        }, 'image/jpeg', 0.8);
+    });
+
+    function displayRecognitionResults(result) {
+        const resultsDiv = document.getElementById('recognition-results');
+        
+        if (result.recognized_students.length > 0) {
+            resultsDiv.innerHTML = result.recognized_students.map(student => `
+                <div class="bg-green-50 border border-green-200 rounded-lg p-4">
+                    <div class="flex items-center">
+                        <i class="fas fa-check-circle text-green-600 text-2xl mr-3"></i>
+                        <div>
+                            <h4 class="font-semibold text-green-800">${student.name}</h4>
+                            <p class="text-sm text-green-600">ID: ${student.student_id}</p>
+                            <p class="text-sm text-green-600">Confidence: ${(student.confidence * 100).toFixed(1)}%</p>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        } else {
+            resultsDiv.innerHTML = `
+                <div class="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
+                    <div class="flex items-center">
+                        <i class="fas fa-exclamation-triangle text-yellow-600 text-2xl mr-3"></i>
+                        <div>
+                            <h4 class="font-semibold text-yellow-800">No Students Recognized</h4>
+                            <p class="text-sm text-yellow-600">${result.faces_detected} face(s) detected but not recognized</p>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+    }
+    
+    // Enhanced Student Management Functions
+    let currentView = 'list';
+    let currentPage = 1;
+    const studentsPerPage = 8;
+    
+    function toggleView() {
+        const studentsList = document.getElementById('studentsList');
+        const toggleBtn = document.querySelector('[onclick="toggleView()"]');
+        
+        if (currentView === 'list') {
+            // Switch to grid view
+            studentsList.classList.remove('space-y-3');
+            studentsList.classList.add('grid', 'grid-cols-2', 'gap-4');
+            toggleBtn.innerHTML = '<i class="fas fa-list mr-1"></i>List View';
+            currentView = 'grid';
+        } else {
+            // Switch to list view
+            studentsList.classList.remove('grid', 'grid-cols-2', 'gap-4');
+            studentsList.classList.add('space-y-3');
+            toggleBtn.innerHTML = '<i class="fas fa-th-large mr-1"></i>Toggle View';
+            currentView = 'list';
+        }
+    }
+    
+    function filterStudents() {
+        const searchTerm = document.getElementById('studentSearch').value.toLowerCase();
+        const gradeFilter = document.getElementById('gradeFilter').value;
+        const studentItems = document.querySelectorAll('.student-item');
+        
+        studentItems.forEach(item => {
+            const name = item.getAttribute('data-name');
+            const grade = item.getAttribute('data-grade');
+            
+            const matchesSearch = name.includes(searchTerm);
+            const matchesGrade = !gradeFilter || grade === gradeFilter;
+            
+            if (matchesSearch && matchesGrade) {
+                item.style.display = 'flex';
+            } else {
+                item.style.display = 'none';
+            }
+        });
+        
+        // Update student count
+        const visibleStudents = document.querySelectorAll('.student-item[style*="flex"]').length;
+        const countBadge = document.querySelector('.bg-blue-100');
+        countBadge.textContent = `${visibleStudents} Students`;
+    }
+    
+    function markPresent(studentId) {
+        // Add visual feedback
+        const button = event.target.closest('button');
+        const originalIcon = button.innerHTML;
+        
+        button.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+        button.disabled = true;
+        
+        // Simulate API call
+        setTimeout(() => {
+            button.innerHTML = '<i class="fas fa-check text-green-600"></i>';
+            button.classList.add('bg-green-100');
+            
+            // Show success message
+            showStudentMessage(`Student ${studentId} marked as present!`, 'success');
+            
+            // Reset after 2 seconds
+            setTimeout(() => {
+                button.innerHTML = originalIcon;
+                button.disabled = false;
+                button.classList.remove('bg-green-100');
+            }, 2000);
+        }, 1000);
+    }
+    
+    function showStudentMessage(message, type) {
+        const messageDiv = document.createElement('div');
+        messageDiv.className = `fixed top-4 right-4 px-4 py-2 rounded-lg text-white z-50 ${
+            type === 'success' ? 'bg-green-500' : 'bg-red-500'
+        }`;
+        messageDiv.innerHTML = `
+            <div class="flex items-center">
+                <i class="fas fa-${type === 'success' ? 'check-circle' : 'exclamation-circle'} mr-2"></i>
+                ${message}
+            </div>
+        `;
+        
+        document.body.appendChild(messageDiv);
+        
+        setTimeout(() => {
+            messageDiv.remove();
+        }, 3000);
+    }
+    
+    // Attendance Records Management Functions
+    let attendanceCurrentView = 'list';
+    let attendanceCurrentPage = 1;
+    const attendancePerPage = 10;
+    
+    function toggleAttendanceView() {
+        const attendanceList = document.getElementById('attendanceList');
+        const toggleBtn = document.querySelector('[onclick="toggleAttendanceView()"]');
+        
+        if (attendanceCurrentView === 'list') {
+            // Switch to grid view
+            attendanceList.classList.remove('space-y-3');
+            attendanceList.classList.add('grid', 'grid-cols-2', 'gap-4');
+            toggleBtn.innerHTML = '<i class="fas fa-list mr-1"></i>List View';
+            attendanceCurrentView = 'grid';
+        } else {
+            // Switch to list view
+            attendanceList.classList.remove('grid', 'grid-cols-2', 'gap-4');
+            attendanceList.classList.add('space-y-3');
+            toggleBtn.innerHTML = '<i class="fas fa-th-large mr-1"></i>Toggle View';
+            attendanceCurrentView = 'list';
+        }
+    }
+    
+    function filterAttendance() {
+        const searchTerm = document.getElementById('attendanceSearch').value.toLowerCase();
+        const typeFilter = document.getElementById('typeFilter').value;
+        const dateFilter = document.getElementById('dateFilter').value;
+        const attendanceItems = document.querySelectorAll('.attendance-item');
+        
+        const today = new Date().toISOString().split('T')[0];
+        const yesterday = new Date(Date.now() - 86400000).toISOString().split('T')[0];
+        const weekAgo = new Date(Date.now() - 7 * 86400000).toISOString().split('T')[0];
+        
+        attendanceItems.forEach(item => {
+            const student = item.getAttribute('data-student');
+            const type = item.getAttribute('data-type');
+            const date = item.getAttribute('data-date');
+            
+            const matchesSearch = student.includes(searchTerm);
+            const matchesType = !typeFilter || type === typeFilter;
+            
+            let matchesDate = true;
+            if (dateFilter === 'today') {
+                matchesDate = date === today;
+            } else if (dateFilter === 'yesterday') {
+                matchesDate = date === yesterday;
+            } else if (dateFilter === 'week') {
+                matchesDate = date >= weekAgo;
+            }
+            
+            if (matchesSearch && matchesType && matchesDate) {
+                item.style.display = 'flex';
+            } else {
+                item.style.display = 'none';
+            }
+        });
+        
+        // Update record count
+        const visibleRecords = document.querySelectorAll('.attendance-item[style*="flex"]').length;
+        const countBadge = document.querySelector('.bg-orange-100');
+        countBadge.textContent = `${visibleRecords} Records`;
+    }
+    
+    function viewAttendanceDetails(attendanceId) {
+        // Show attendance details modal or navigate to details page
+        showStudentMessage(`Viewing details for attendance record ${attendanceId}`, 'success');
+    }
+    
+    function previousAttendancePage() {
+        if (attendanceCurrentPage > 1) {
+            attendanceCurrentPage--;
+            updateAttendancePagination();
+        }
+    }
+    
+    function nextAttendancePage() {
+        const totalRecords = document.querySelectorAll('.attendance-item').length;
+        const totalPages = Math.ceil(totalRecords / attendancePerPage);
+        
+        if (attendanceCurrentPage < totalPages) {
+            attendanceCurrentPage++;
+            updateAttendancePagination();
+        }
+    }
+    
+    function updateAttendancePagination() {
+        const totalRecords = document.querySelectorAll('.attendance-item').length;
+        const totalPages = Math.ceil(totalRecords / attendancePerPage);
+        const startIndex = (attendanceCurrentPage - 1) * attendancePerPage;
+        const endIndex = startIndex + attendancePerPage;
+        
+        // Show/hide records based on current page
+        const attendanceItems = document.querySelectorAll('.attendance-item');
+        attendanceItems.forEach((item, index) => {
+            if (index >= startIndex && index < endIndex) {
+                item.style.display = 'flex';
+            } else {
+                item.style.display = 'none';
+            }
+        });
+        
+        // Update pagination info
+        const pageInfo = document.querySelector('.bg-orange-50');
+        if (pageInfo) {
+            pageInfo.textContent = `Page ${attendanceCurrentPage} of ${totalPages}`;
+        }
+    }
+    
+    // Initialize enhanced features
+    document.addEventListener('DOMContentLoaded', function() {
+        // Add smooth animations to student items
+        const studentItems = document.querySelectorAll('.student-item');
+        studentItems.forEach((item, index) => {
+            item.style.animationDelay = `${index * 0.1}s`;
+            item.classList.add('fade-in');
+        });
+        
+        // Add smooth animations to attendance items
+        const attendanceItems = document.querySelectorAll('.attendance-item');
+        attendanceItems.forEach((item, index) => {
+            item.style.animationDelay = `${index * 0.05}s`;
+            item.classList.add('fade-in');
+        });
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}College Bus Tracking System{% endblock %}</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        /* Custom animations and transitions */
+        .fade-in {
+            animation: fadeIn 0.5s ease-in-out;
+        }
+        
+        .slide-up {
+            animation: slideUp 0.6s ease-out;
+        }
+        
+        .bounce-in {
+            animation: bounceIn 0.8s ease-out;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        @keyframes slideUp {
+            from { 
+                opacity: 0; 
+                transform: translateY(30px); 
+            }
+            to { 
+                opacity: 1; 
+                transform: translateY(0); 
+            }
+        }
+        
+        @keyframes bounceIn {
+            0% { 
+                opacity: 0; 
+                transform: scale(0.3); 
+            }
+            50% { 
+                opacity: 1; 
+                transform: scale(1.05); 
+            }
+            70% { 
+                transform: scale(0.9); 
+            }
+            100% { 
+                opacity: 1; 
+                transform: scale(1); 
+            }
+        }
+        
+        .loading-spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #3498db;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .hover-lift {
+            transition: transform 0.2s ease-in-out;
+        }
+        
+        .hover-lift:hover {
+            transform: translateY(-2px);
+        }
+        
+        .pulse-glow {
+            animation: pulseGlow 2s infinite;
+        }
+        
+        @keyframes pulseGlow {
+            0%, 100% { box-shadow: 0 0 5px rgba(59, 130, 246, 0.5); }
+            50% { box-shadow: 0 0 20px rgba(59, 130, 246, 0.8); }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <!-- Loading Overlay -->
+    <div id="loading-overlay" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden">
+        <div class="flex items-center justify-center h-full">
+            <div class="bg-white rounded-lg p-6 flex items-center space-x-3">
+                <div class="loading-spinner"></div>
+                <span class="text-gray-700 font-medium">Loading...</span>
+            </div>
+        </div>
+    </div>
+
+    <nav class="bg-blue-600 shadow-lg sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center">
+                    <a href="{{ url_for('index') }}" class="flex items-center space-x-2 text-white hover-lift">
+                        <i class="fas fa-bus text-xl sm:text-2xl bounce-in"></i>
+                        <span class="text-lg sm:text-xl font-bold hidden sm:block">BusTracker</span>
+                    </a>
+                </div>
+                <div class="flex items-center space-x-2 sm:space-x-4">
+                    {% if current_user.is_authenticated %}
+                        <div class="flex items-center space-x-1 sm:space-x-3">
+                            <div class="text-white hidden sm:block">
+                                <span class="text-xs sm:text-sm text-blue-200">Welcome back,</span>
+                                <span class="font-semibold text-sm sm:text-base">{{ current_user.username }}</span>
+                            </div>
+                            {% if current_user.user_type == 'parent' %}
+                                <a href="{{ url_for('parent_dashboard') }}" class="text-white hover:text-blue-200 px-2 sm:px-3 py-2 rounded-md transition duration-200 hover-lift text-sm">
+                                    <i class="fas fa-home mr-1"></i><span class="hidden sm:inline">Dashboard</span>
+                                </a>
+                            {% elif current_user.user_type == 'admin' %}
+                                <a href="{{ url_for('admin_dashboard') }}" class="text-white hover:text-blue-200 px-2 sm:px-3 py-2 rounded-md transition duration-200 hover-lift text-sm">
+                                    <i class="fas fa-tachometer-alt mr-1"></i><span class="hidden sm:inline">Admin</span>
+                                </a>
+                            {% elif current_user.user_type == 'driver' %}
+                                <a href="{{ url_for('driver_dashboard') }}" class="text-white hover:text-blue-200 px-2 sm:px-3 py-2 rounded-md transition duration-200 hover-lift text-sm">
+                                    <i class="fas fa-bus mr-1"></i><span class="hidden sm:inline">Driver</span>
+                                </a>
+                            {% endif %}
+                            <a href="{{ url_for('logout') }}" class="bg-red-500 hover:bg-red-600 text-white px-3 sm:px-4 py-2 rounded-md transition duration-200 hover-lift text-sm">
+                                <i class="fas fa-sign-out-alt mr-1 sm:mr-2"></i><span class="hidden sm:inline">Logout</span>
+                            </a>
+                        </div>
+                    {% else %}
+                        <a href="{{ url_for('login') }}" class="text-white hover:text-blue-200 px-2 sm:px-3 py-2 rounded-md transition duration-200 hover-lift text-sm">
+                            <i class="fas fa-sign-in-alt mr-1 sm:mr-2"></i><span class="hidden sm:inline">Login</span>
+                        </a>
+                        <a href="{{ url_for('register') }}" class="bg-green-500 hover:bg-green-600 text-white px-3 sm:px-4 py-2 rounded-md transition duration-200 hover-lift text-sm">
+                            <i class="fas fa-user-plus mr-1 sm:mr-2"></i><span class="hidden sm:inline">Register</span>
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <main class="max-w-7xl mx-auto py-4 sm:py-6 px-4 sm:px-6 lg:px-8">
+        {% with messages = get_flashed_messages() %}
+            {% if messages %}
+                <div class="mb-4 space-y-2">
+                    {% for message in messages %}
+                        <div class="bg-red-100 border border-red-400 text-red-700 px-3 sm:px-4 py-3 rounded-lg shadow-sm slide-up flex items-center justify-between">
+                            <div class="flex items-center text-sm sm:text-base">
+                                <i class="fas fa-exclamation-circle mr-2"></i>
+                                <span class="break-words">{{ message }}</span>
+                            </div>
+                            <button onclick="this.parentElement.parentElement.remove()" class="text-red-500 hover:text-red-700 ml-2 sm:ml-4 flex-shrink-0">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="bg-gray-800 text-white py-6 sm:py-8 mt-8 sm:mt-12">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
+                <div class="sm:col-span-2 lg:col-span-1">
+                    <h3 class="text-base sm:text-lg font-semibold mb-3 sm:mb-4">
+                        <i class="fas fa-bus mr-2"></i>BusTracker
+                    </h3>
+                    <p class="text-gray-300 text-xs sm:text-sm">Real-time bus tracking system for colleges with advanced face recognition attendance.</p>
+                </div>
+                <div>
+                    <h3 class="text-base sm:text-lg font-semibold mb-3 sm:mb-4">Quick Links</h3>
+                    <ul class="space-y-2 text-xs sm:text-sm text-gray-300">
+                        <li><a href="{{ url_for('index') }}" class="hover:text-white transition duration-200">Home</a></li>
+                        {% if current_user.is_authenticated %}
+                            {% if current_user.user_type == 'parent' %}
+                                <li><a href="{{ url_for('parent_dashboard') }}" class="hover:text-white transition duration-200">Parent Dashboard</a></li>
+                            {% elif current_user.user_type == 'admin' %}
+                                <li><a href="{{ url_for('admin_dashboard') }}" class="hover:text-white transition duration-200">Admin Dashboard</a></li>
+                            {% elif current_user.user_type == 'driver' %}
+                                <li><a href="{{ url_for('driver_dashboard') }}" class="hover:text-white transition duration-200">Driver Dashboard</a></li>
+                            {% endif %}
+                        {% else %}
+                            <li><a href="{{ url_for('login') }}" class="hover:text-white transition duration-200">Login</a></li>
+                            <li><a href="{{ url_for('register') }}" class="hover:text-white transition duration-200">Register</a></li>
+                        {% endif %}
+                    </ul>
+                </div>
+                <div>
+                    <h3 class="text-base sm:text-lg font-semibold mb-3 sm:mb-4">Features</h3>
+                    <ul class="space-y-2 text-xs sm:text-sm text-gray-300">
+                        <li><i class="fas fa-map-marker-alt mr-2"></i>Real-time GPS Tracking</li>
+                        <li><i class="fas fa-user-check mr-2"></i>Face Recognition</li>
+                        <li><i class="fas fa-mobile-alt mr-2"></i>Mobile Friendly</li>
+                        <li><i class="fas fa-shield-alt mr-2"></i>Secure Access</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="border-t border-gray-700 mt-6 sm:mt-8 pt-6 sm:pt-8 text-center">
+                <p class="text-gray-300 text-xs sm:text-sm">&copy; 2024 College Bus Tracking System. All rights reserved.</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Global JavaScript -->
+    <script>
+        // Loading overlay functions
+        function showLoading() {
+            document.getElementById('loading-overlay').classList.remove('hidden');
+        }
+        
+        function hideLoading() {
+            document.getElementById('loading-overlay').classList.add('hidden');
+        }
+        
+        // Auto-hide flash messages after 5 seconds
+        document.addEventListener('DOMContentLoaded', function() {
+            const flashMessages = document.querySelectorAll('.bg-red-100');
+            flashMessages.forEach(function(message) {
+                setTimeout(function() {
+                    message.style.transition = 'opacity 0.5s ease-out';
+                    message.style.opacity = '0';
+                    setTimeout(function() {
+                        message.remove();
+                    }, 500);
+                }, 5000);
+            });
+        });
+        
+        // Smooth scrolling for anchor links
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    target.scrollIntoView({
+                        behavior: 'smooth',
+                        block: 'start'
+                    });
+                }
+            });
+        });
+        
+        // Form submission with loading
+        document.querySelectorAll('form').forEach(form => {
+            form.addEventListener('submit', function() {
+                showLoading();
+            });
+        });
+        
+        // Add loading to all links that navigate away
+        document.querySelectorAll('a:not([href^="#"]):not([href^="javascript:"])').forEach(link => {
+            link.addEventListener('click', function() {
+                if (this.href && !this.href.includes('javascript:')) {
+                    showLoading();
+                }
+            });
+        });
+        
+        // Hide loading when page is fully loaded
+        window.addEventListener('load', function() {
+            hideLoading();
+        });
+    </script>
+
+    {% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+
+{% block title %}Register - College Bus Tracking System{% endblock %}
+
+{% block content %}
+<div class="min-h-screen flex items-center justify-center py-8 sm:py-12 px-4 sm:px-6 lg:px-8">
+    <div class="max-w-md w-full space-y-6 sm:space-y-8">
+        <div class="text-center bounce-in">
+            <i class="fas fa-user-plus text-4xl sm:text-6xl text-blue-600 mb-3 sm:mb-4 pulse-glow"></i>
+            <h2 class="text-2xl sm:text-3xl font-bold text-gray-900">Create your account</h2>
+            <p class="mt-2 text-sm sm:text-base text-gray-600">Join our bus tracking system</p>
+        </div>
+        
+        <form class="mt-6 sm:mt-8 space-y-4 sm:space-y-6" method="POST">
+            <div class="space-y-3 sm:space-y-4">
+                <div>
+                    <label for="username" class="block text-sm font-medium text-gray-700">Username</label>
+                    <input id="username" name="username" type="text" required 
+                           class="mt-1 block w-full px-3 py-2 sm:py-3 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 text-sm sm:text-base"
+                           placeholder="Choose a username">
+                </div>
+                
+                <div>
+                    <label for="email" class="block text-sm font-medium text-gray-700">Email</label>
+                    <input id="email" name="email" type="email" required 
+                           class="mt-1 block w-full px-3 py-2 sm:py-3 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 text-sm sm:text-base"
+                           placeholder="Enter your email">
+                </div>
+                
+                <div>
+                    <label for="password" class="block text-sm font-medium text-gray-700">Password</label>
+                    <input id="password" name="password" type="password" required 
+                           class="mt-1 block w-full px-3 py-2 sm:py-3 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 text-sm sm:text-base"
+                           placeholder="Create a password">
+                </div>
+                
+                <div>
+                    <label for="user_type" class="block text-sm font-medium text-gray-700">Account Type</label>
+                    <select id="user_type" name="user_type" required 
+                            class="mt-1 block w-full px-3 py-2 sm:py-3 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 text-sm sm:text-base">
+                        <option value="">Select account type</option>
+                        <option value="parent">Parent</option>
+                        <option value="admin">Administrator</option>
+                        <option value="driver">Driver</option>
+                    </select>
+                </div>
+            </div>
+
+            <div>
+                <button type="submit" 
+                        class="group relative w-full flex justify-center py-2 sm:py-3 px-4 border border-transparent text-sm sm:text-base font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition duration-200">
+                    <span class="absolute left-0 inset-y-0 flex items-center pl-3">
+                        <i class="fas fa-user-plus text-blue-500 group-hover:text-blue-400"></i>
+                    </span>
+                    Create Account
+                </button>
+            </div>
+
+            <div class="text-center">
+                <p class="text-sm sm:text-base text-gray-600">Already have an account? 
+                    <a href="{{ url_for('login') }}" class="text-blue-600 hover:text-blue-500 font-medium">Sign in here</a>
+                </p>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,39 @@
+# College Bus Tracking System Environment Variables
+# Copy this file to .env and update the values
+
+# Flask Configuration
+SECRET_KEY=your-secret-key-change-this-in-production
+FLASK_ENV=development
+FLASK_DEBUG=True
+
+# Database Configuration
+DATABASE_URL=sqlite:///bus_tracking.db
+# For PostgreSQL: postgresql://username:password@localhost/database_name
+# For MySQL: mysql://username:password@localhost/database_name
+
+# File Upload Configuration
+UPLOAD_FOLDER=static/uploads
+MAX_CONTENT_LENGTH=16777216  # 16MB
+
+# Server Configuration
+HOST=0.0.0.0
+PORT=5004
+
+# ESP32 Configuration
+# Update these in esp32_code/bus_tracker.ino
+WIFI_SSID=your-wifi-ssid
+WIFI_PASSWORD=your-wifi-password
+SERVER_URL=http://your-server-ip:5004
+
+# Face Recognition Configuration
+FACE_RECOGNITION_THRESHOLD=0.6
+FACE_ENCODING_MODEL=hog  # or 'cnn' for better accuracy (requires more resources)
+
+# Security Configuration
+SESSION_COOKIE_SECURE=False  # Set to True in production with HTTPS
+SESSION_COOKIE_HTTPONLY=True
+SESSION_COOKIE_SAMESITE=Lax
+
+# Logging Configuration
+LOG_LEVEL=INFO
+LOG_FILE=app.log
